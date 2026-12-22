@@ -198,14 +198,18 @@ function sendMsg(e){e.preventDefault();if(guard())return false;const v=$('#msgIn
  return false}
 /* ---------- Catalog ---------- */
 let catQ='';
-function catalog(){
+// Rows render on their own so typing in the search box never replaces the input.
+function productRows(){
  const list=S.products.filter(p=>(p.name+p.cat).toLowerCase().includes(catQ.toLowerCase()));
- $('#page').innerHTML=`<div class="toolbar"><input placeholder="Search products…" value="${esc(catQ)}" oninput="catQ=this.value;catalog();this.focus();this.setSelectionRange(99,99)">
- <button class="btn ghost" onclick="shopifySync()">↻ Sync Shopify (simulated)</button><button class="btn" onclick="productForm()">+ Add product</button></div>
- <div class="panel" style="margin:0"><table><tr><th>Product</th><th class="hideM">Category</th><th>Price</th><th>Stock</th><th class="hideM">Sold</th><th></th></tr>
+ return `<tr><th>Product</th><th class="hideM">Category</th><th>Price</th><th>Stock</th><th class="hideM">Sold</th><th></th></tr>
  ${list.map(p=>`<tr><td><div style="display:flex;gap:12px;align-items:center"><div class="prodthumb" style="background:${p.color};width:44px;height:44px">${p.emoji}</div><div><b>${esc(p.name)}</b><div class="small muted">${esc(p.desc)}</div></div></div></td><td class="hideM">${esc(p.cat)}</td><td><b>${money(p.price)}</b></td>
  <td>${p.stock<25?`<span class="pill amber">${p.stock} low</span>`:p.stock} <button class="btn ghost sm" onclick="stock('${p.id}',10)">+10</button></td><td class="hideM">${p.sold}</td>
- <td class="right"><button class="btn ghost sm" onclick="productForm('${p.id}')">Edit</button> <button class="btn ghost sm" onclick="delProduct('${p.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No products match.</td></tr>'}
+ <td class="right"><button class="btn ghost sm" onclick="productForm('${p.id}')">Edit</button> <button class="btn ghost sm" onclick="delProduct('${p.id}')">Delete</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No products match.</td></tr>'}`;
+}
+function catalog(){
+ $('#page').innerHTML=`<div class="toolbar"><input placeholder="Search products…" value="${esc(catQ)}" oninput="catQ=this.value;$('#productRows').innerHTML=productRows()">
+ <button class="btn ghost" onclick="shopifySync()">↻ Sync Shopify (simulated)</button><button class="btn" onclick="productForm()">+ Add product</button></div>
+ <div class="panel" style="margin:0"><table id="productRows">${productRows()}
  </table></div>
  <div class="panel"><h3>Import products (CSV)</h3><p class="muted small">Paste rows as <b>name,price,stock</b> — one per line.</p><div class="field"><textarea id="csv" rows="3" placeholder="Rose Water Mist,26,80"></textarea></div><button class="btn sm" onclick="importCsv()">Import</button></div>`;
 }
@@ -223,11 +227,14 @@ function saveProduct(e,id){e.preventDefault();const v=k=>$('#pf_'+k).value.trim(
  save();closeModal();app();toast('Product saved — AI can recommend it now');return false}
 /* ---------- Orders ---------- */
 let ordQ='';
-function orders(){
+function orderRows(){
  const list=S.orders.filter(o=>(o.id+o.cust+o.item+o.status).toLowerCase().includes(ordQ.toLowerCase()));
- $('#page').innerHTML=`<div class="toolbar"><input placeholder="Search orders, customers…" value="${esc(ordQ)}" oninput="ordQ=this.value;orders();this.focus();this.setSelectionRange(99,99)"><button class="btn ghost" onclick="exportOrders()">Export CSV</button></div>
- <div class="panel" style="margin:0"><table><tr><th>Order</th><th>Customer</th><th class="hideM">Item</th><th>Total</th><th>Status</th><th></th></tr>
- ${list.map(o=>`<tr><td><b>${o.id}</b><div class="small muted">${o.date}</div></td><td>${esc(o.cust)}</td><td class="hideM">${esc(o.item)}</td><td><b>${money(o.total)}</b></td><td>${statusPill(o.status)}</td><td class="right"><button class="btn ghost sm" onclick="orderDetail('${o.id}')">View</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No orders match.</td></tr>'}</table></div>`;
+ return `<tr><th>Order</th><th>Customer</th><th class="hideM">Item</th><th>Total</th><th>Status</th><th></th></tr>
+ ${list.map(o=>`<tr><td><b>${o.id}</b><div class="small muted">${o.date}</div></td><td>${esc(o.cust)}</td><td class="hideM">${esc(o.item)}</td><td><b>${money(o.total)}</b></td><td>${statusPill(o.status)}</td><td class="right"><button class="btn ghost sm" onclick="orderDetail('${o.id}')">View</button></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No orders match.</td></tr>'}`;
+}
+function orders(){
+ $('#page').innerHTML=`<div class="toolbar"><input placeholder="Search orders, customers…" value="${esc(ordQ)}" oninput="ordQ=this.value;$('#orderRows').innerHTML=orderRows()"><button class="btn ghost" onclick="exportOrders()">Export CSV</button></div>
+ <div class="panel" style="margin:0"><table id="orderRows">${orderRows()}</table></div>`;
 }
 function orderDetail(id){const o=S.orders.find(x=>x.id===id);const next={Paid:'Shipped',Shipped:'Delivered'}[o.status];
  modal(`<h3>Order ${o.id}</h3><p><b>${esc(o.cust)}</b> · ${o.date}</p><div class="row"><div class="grow">${esc(o.item)}</div><b>${money(o.total)}</b></div>
